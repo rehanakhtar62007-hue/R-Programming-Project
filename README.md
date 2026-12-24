@@ -1,38 +1,69 @@
 # Indian Retail Intelligence Hub
 
-An R Shiny dashboard for analysing Indian retail sales, built for R programming coursework (CIA 3).
+An R Shiny dashboard and discount analysis on 100,000 retail orders (2019–2023), built for R programming coursework (CIA 3).
 
-**Main finding:** not written up yet. It will be added once the results are checked against the dataset.
+## Main finding
+**Each extra 10 points of discount goes with about 2 points less profit margin, with no increase in order size.**
 
-## Business questions
-1. How are sales and profit distributed, and how do they trend over time?
-2. Which products, categories and sub-categories create the most value?
-3. Which customers are high-value or at risk (RFM)?
-4. How do region, outlet type, discount and shipping relate to profit?
-5. Can sales, profit and loss-making orders be predicted?
+![Profit margin by discount band](images/discount_margin.png)
 
-## What is in the app
+| Discount band | Orders | Avg order value (Rs) | Avg units | Profit margin |
+|---|---|---|---|---|
+| 0–10% | 20,739 | 25,001 | 5.47 | 18.9% |
+| 10–20% | 19,924 | 25,238 | 5.49 | 16.9% |
+| 20–30% | 19,917 | 25,027 | 5.49 | 14.9% |
+| 30–40% | 20,212 | 25,115 | 5.51 | 12.9% |
+| 40–50% | 19,208 | 25,042 | 5.50 | 11.0% |
+
+Discount explains about 30% of the variation in order margin. Category, sub-category, region, state, outlet type, city type, segment and ship mode all sit between 14.8% and 15.2%.
+
+**Recommendation:** test a 20% discount cap before rolling it out. If sales stayed the same, the cap would have added Rs 4.55 crore of profit over 2019–2023 (12.1% of total profit).
+
+That "if" is the catch. This is an association in past data, not proof. A test on some stores or categories would show whether customers buy less when the discount drops.
+
+> **About the data:** it appears to be synthetic (see the [data-quality log](docs/data_quality_log.md)). Read the results as a demonstration of the method, not as facts about Indian retail.
+
+## Business question
+Where does profit margin change, and what should a retailer do about it?
+
+The dashboard also explores product value (Pareto/ABC), customer segments (RFM), operations and prediction.
+
+## The dashboard
+![Dashboard overview](images/dashboard_overview.png)
+
 | Tab | Methods |
 |---|---|
 | Overview | KPIs, trends, distributions |
 | Product Value | Pareto and ABC, price elasticity |
 | Customer RFM | RFM segments, K-means, PCA |
-| Operations | Hypothesis tests, two-way ANOVA, anomaly detection |
-| Prediction | Holt-Winters, ARIMA, regression, six classifiers |
+| Operations | Hypothesis tests, two-way ANOVA, anomaly detection, correlation |
+| Prediction | Holt-Winters, ARIMA, regression, classification models |
+| Data Preview | Raw data table |
 
-## Run it
-1. Install R and RStudio.
-2. Put your CSV next to `app.R` and name it `retail_data.csv`.
-3. Open `app.R` and click **Run App**. Missing packages install on first run.
+## Reproduce it
+1. Install R (tested on 4.3.3).
+2. Put your CSV in the repo root and name it `retail_data.csv`.
+3. Numbers and chart: `Rscript analysis/discount_analysis.R`
+4. Dashboard: open `app.R` in RStudio and click **Run App**. Missing packages install on first run.
 
-## Data
-The dataset (about 100K rows) is not included in this repo.
+The CSV is not in this repo because it holds names and dates of birth.
 
-Required columns: `Order ID`, `Order Date`, `Ship Date`, `Customer ID`, `Product Name`,
-`Category of Goods`, `Sub-Category`, `Region`, `Outlet Type`, `Sales`, `Profit`, `Quantity`, `Discount`
+Columns used: `Order ID`, `Order Date`, `Ship Date`, `Sales Date`, `Year`, `Customer ID`, `Product ID`, `Product Name`, `Category of Goods`, `Sub-Category`, `Region`, `State`, `Outlet Type`, `City Type`, `Segment`, `Ship Mode`, `Sales`, `Profit`, `Quantity`, `Discount`. Dates are DD-MM-YYYY.
 
-## Known limitations
-- **Price elasticity is likely biased.** List price is derived as Sales / (Quantity x (1 - Discount)), then Quantity is regressed on it. Quantity sits on both sides, so treat these estimates with caution.
-- **Dates** are parsed with several formats at once, so day and month could be swapped for ambiguous values.
-- **Some insight text is fixed**, for example the claim that bootstrap intervals confirm the parametric tests. It is not computed from the data.
-- Results show association, not cause.
+## What not to trust
+Some tabs run without errors but cannot say much on this dataset:
+
+- **Price elasticity (-0.34) is an artifact.** Price is derived as Sales / (Quantity × (1 − Discount)), so Quantity is on both sides of the regression. Shuffling the quantities at random still gives -0.34.
+- **RFM and clustering:** every customer ID appears once, so purchase frequency is always 1.
+- **Regional comparisons:** every state is listed under all four regions.
+- **Product-level ABC:** every product ID appears once.
+- **Forecasting:** yearly sales are flat (about Rs 50 crore each year), so there is no trend to forecast.
+- **Some insight text in the app is fixed or generated by simple rules.** Where it disagrees with this page, go by this page.
+
+## Files
+| Path | What it is |
+|---|---|
+| `app.R` | The Shiny dashboard |
+| `analysis/discount_analysis.R` | Reproduces the numbers and chart above (base R) |
+| `docs/data_quality_log.md` | Checks run on the data and what they affect |
+| `images/` | Chart and screenshot |
