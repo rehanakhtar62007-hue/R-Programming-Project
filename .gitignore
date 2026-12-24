@@ -1,0 +1,5 @@
+.Rhistory
+.RData
+.Rproj.user/
+*.csv
+.retail_hub_dataset_path
