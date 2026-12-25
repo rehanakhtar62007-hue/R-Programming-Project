@@ -1,6 +1,6 @@
-# Indian Retail Intelligence Hub
+# Retail Business Analysis (R Shiny)
 
-An R Shiny dashboard and discount analysis on 100,000 retail orders (2019–2023), built for R programming coursework (CIA 3).
+**Indian Retail Intelligence Hub**: an interactive R Shiny dashboard and discount analysis on 100,000 retail orders (2019–2023), covering product value, customer segments and operations. Built for R programming coursework (CIA 3) and selected for a college exhibition.
 
 ## Main finding
 **Each extra 10 points of discount goes with about 2 points less profit margin, with no increase in order size.**
@@ -40,6 +40,22 @@ The dashboard also explores product value (Pareto/ABC), customer segments (RFM),
 | Prediction | Holt-Winters, ARIMA, regression, classification models |
 | Data Preview | Raw data table |
 
+## Statistical analysis
+### Hypothesis tests
+17 tests, 11 significant at the 5% level, 10 after Holm correction for multiple testing.
+
+![Hypothesis test results](images/hypothesis_tests.png)
+
+### Two-way ANOVA (profit by category and region)
+No interaction between category and region (p = 0.81). Region is significant (p = 0.025) but explains only about 0.01% of the variation, and region labels in this data are unreliable.
+
+![Two-way ANOVA results](images/two_way_anova.png)
+
+### Regression (profit per order on quantity, discount and category)
+Discount is the only significant term: each extra 10 points goes with about Rs 500 less profit per order. The model explains 7.4% of the variation, and the constant-variance and normal-residual assumptions are violated, so it describes a pattern rather than predicting single orders.
+
+![Regression results](images/regression.png)
+
 ## Reproduce it
 1. Install R (tested on 4.3.3).
 2. Put your CSV in the repo root and name it `retail_data.csv`.
@@ -66,7 +82,10 @@ Some tabs run without errors but cannot say much on this dataset:
 | `app.R` | The Shiny dashboard |
 | `analysis/discount_analysis.R` | Reproduces the numbers and chart above (base R) |
 | `docs/data_quality_log.md` | Checks run on the data and what they affect |
-| `images/` | Chart and screenshot |
+| `images/` | Chart and screenshots |
 
 ## Related
 [Power BI dashboard on the same data](https://github.com/rehanakhtar62007-hue/Retail_Sales_and_Profit_Dashboard_PowerBI)
+
+## Contact
+Rehan Akhtar · [LinkedIn](https://www.linkedin.com/in/rehan-akhtar-data-analyst/)
