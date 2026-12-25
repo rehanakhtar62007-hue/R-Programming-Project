@@ -67,3 +67,6 @@ Some tabs run without errors but cannot say much on this dataset:
 | `analysis/discount_analysis.R` | Reproduces the numbers and chart above (base R) |
 | `docs/data_quality_log.md` | Checks run on the data and what they affect |
 | `images/` | Chart and screenshot |
+
+## Related
+[Power BI dashboard on the same data](https://github.com/rehanakhtar62007-hue/Retail_Sales_and_Profit_Dashboard_PowerBI)
