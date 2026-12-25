@@ -2033,14 +2033,17 @@ server <- function(input, output, session) {
 
         tags$li(
           paste0(
-            "At-risk customers represent ",
+            "Customers in the at-risk segments account for ",
             money(at_risk_value$Value[1]),
-            " in potential customer value."
+            " of past sales."
           )
         ),
 
         tags$li(
-          "Use targeted retention offers for at-risk groups and loyalty campaigns for high-value active customers."
+          if (max(d$Frequency, na.rm = TRUE) <= 1)
+            "Every customer here has only one order, so segments reflect recency and spend only. Repeat-purchase data is needed before planning loyalty or retention offers."
+          else
+            "Use targeted retention offers for at-risk groups and loyalty campaigns for high-value active customers."
         )
       )
     )
@@ -3241,9 +3244,9 @@ server <- function(input, output, session) {
                        "; ", holm, " remain significant after Holm correction for multiple testing.")),
         if (!is.null(strongest)) tags$li(paste0(
           "The largest effect is ", strongest$Test, " (", strongest$Effect_Measure, " = ",
-          strongest$Effect_Size, "), so statistical significance is backed by practical size.")),
+          strongest$Effect_Size, "). Judge practical importance from this size, not from the p-value.")),
         tags$li("Where Shapiro-Wilk rejects normality, the non-parametric partners (Wilcoxon, Mann-Whitney, Kruskal-Wallis) should be treated as the primary evidence."),
-        tags$li("Bootstrap confidence intervals make no distributional assumption and confirm the parametric conclusions.")
+        tags$li("Bootstrap intervals show how precisely a mean is estimated. They do not test differences between groups.")
       )
     )
   })
@@ -3618,7 +3621,7 @@ server <- function(input, output, session) {
       stat_css,
       uiOutput("ml_status"),
       fluidRow(
-        column(3, kpi("BEST MODEL (AUC)", "ml_best_model", g1, "Profit vs loss classifier")),
+        column(3, kpi("BEST MODEL (AUC)", "ml_best_model", g1, "Order outcome classifier")),
         column(3, kpi("BEST AUC", "ml_best_auc", g2, "Area under ROC curve (hold-out)")),
         column(3, kpi("BEST ACCURACY", "ml_best_acc", g3, "On the hold-out test set")),
         column(3, kpi("5-FOLD CV AUC (BEST)", "ml_best_cv", g4, "Mean ± SD across folds"))
@@ -3649,7 +3652,7 @@ server <- function(input, output, session) {
 
       fluidRow(
         column(6, card("Confusion Matrix (best model)", plotlyOutput("ml_confusion", height = "380px"))),
-        column(6, card("Cumulative Gains: Catching Loss-Making Orders", plotlyOutput("ml_gains", height = "380px")))
+        column(6, card("Cumulative Gains: Catching the Weaker Class of Orders", plotlyOutput("ml_gains", height = "380px")))
       ),
 
       fluidRow(
@@ -3999,9 +4002,9 @@ server <- function(input, output, session) {
                        ") on data it never saw during training.")),
         tags$li(paste0("For ", rg$target, " prediction, ", sc$Model[which.max(sc$R2)],
                        " performs best with a test R-squared of ", round(max(sc$R2), 3), ".")),
-        tags$li("Random Forest importance and logistic odds ratios show which business levers (for example discounting) separate profitable from loss-making orders."),
+        tags$li(paste0("Random Forest importance and logistic odds ratios show which factors (for example discounting) separate ", tolower(ml_class()$lab[["Profit"]]), " from ", tolower(ml_class()$lab[["Loss"]]), " orders.")),
         tags$li("Cross-validated AUC and the McNemar test check that the winning model is genuinely better, not just lucky on one split."),
-        tags$li("Lowering the classification threshold catches more loss-making orders (higher recall) at the cost of more false alarms.")
+        tags$li(paste0("Raising the classification threshold flags more ", tolower(ml_class()$lab[["Loss"]]), " orders (higher recall for them) at the cost of more false alarms."))
       )
     )
   })
@@ -4330,7 +4333,7 @@ server <- function(input, output, session) {
                        ") but generates ", percent(top$Revenue_Share, accuracy = 0.1), " of revenue.")),
         tags$li(paste0("The silhouette criterion favours k = ", best_k,
                        if (best_k == m$k) ", matching the current choice." else "; compare it with the elbow before settling on k.")),
-        tags$li("Target high-value clusters with loyalty programmes and the high-recency clusters with win-back offers.")
+        tags$li(if (max(d$Avg_Frequency, na.rm = TRUE) <= 1) "Each customer has one order, so clusters describe order value and recency, not loyalty." else "Target high-value clusters with loyalty programmes and the high-recency clusters with win-back offers.")
       )
     )
   })
@@ -4633,7 +4636,7 @@ server <- function(input, output, session) {
       class = "insight-card", style = "min-height:0; margin-top:6px;",
       h4("✦ Forecast Insight"),
       tags$ul(tags$li(trend_txt), tags$li(bt_txt),
-              tags$li("Orange ACF/PACF bars cross the 95% band: these lags carry predictable structure."))
+              tags$li("ACF/PACF bars outside the 95% band, if any, mark lags with predictable structure."))
     )
   })
 
@@ -4817,7 +4820,7 @@ server <- function(input, output, session) {
             uiOutput("el_pick_ui"),
             p(class = "hint", "Model: log(Units) = a + b·log(List price) + c·Discount + Category effects. b is the price elasticity."),
             p(class = "hint", "List price = Sales ÷ (Quantity × (1 − Discount)). |b| > 1 is elastic, |b| < 1 inelastic."),
-            p(class = "hint", "Estimates come from observed transactions (association, not a controlled price test).")
+            p(class = "hint", "Warning: price is derived from Quantity, so these estimates are unreliable for pricing decisions.")
           )
         ),
         column(9, card("Price Elasticity by Sub-Category (95% CI)", plotlyOutput("el_bars", height = "420px")))
@@ -4939,19 +4942,16 @@ server <- function(input, output, session) {
   })
 
   output$el_insights <- renderUI({
-    m <- el_models(); est <- m$est
-    b <- coef(m$pooled)[["logP"]]
-    most <- if (!is.null(est) && nrow(est) > 0) est[1, ] else NULL
+    b <- coef(el_models()$pooled)[["logP"]]
     div(
       class = "insight-card", style = "min-height:380px;",
-      h4("✦ Pricing Insights"),
+      h4("✦ Read before using"),
       tags$ul(
-        tags$li(paste0("Across the portfolio, a 10% price rise is associated with a ",
-                       percent(abs(1.1^b - 1), accuracy = 0.1), ifelse(b < 0, " fall", " rise"), " in units per order.")),
-        if (!is.null(most)) tags$li(paste0(most$Sub_Category, " is the most price-sensitive group (elasticity ",
-                                           sprintf("%.2f", most$Elasticity), "): protect its price points and avoid steep markups.")),
-        tags$li("Inelastic groups can carry selective price increases with limited volume loss, lifting margin."),
-        tags$li("Combine with the Operations tab: discounts that do not lift units only erode profit.")
+        tags$li("Do not use these estimates to set prices."),
+        tags$li("List price is derived as Sales / (Quantity x (1 - Discount)), so Quantity sits on both sides of the model."),
+        tags$li(paste0("The pooled value of ", sprintf("%.2f", b),
+                       " can be produced by that formula alone. On this project's dataset, shuffled quantities give the same value.")),
+        tags$li("A real elasticity estimate needs the actual list price and price changes over time.")
       )
     )
   })
